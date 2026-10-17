@@ -9,6 +9,9 @@ import com.hypixel.hytale.server.core.universe.world.SetBlockSettings;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.chunk.WorldChunk;
 import com.hypixel.hytale.server.core.util.FillerBlockUtil;
+import java.lang.invoke.MethodHandle;
+import java.lang.invoke.MethodHandles;
+import java.lang.invoke.MethodType;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -39,20 +42,13 @@ final class NpcRuntimeBlockFixtureMutator {
         String stateKey = stateKey(fixture.state());
         String appliedBlockId = appliedBlockId(fixture.blockId(), stateKey);
 
-        var chunk = world.getChunkIfLoaded(chunkIndex);
-        if (chunk == null) {
-            chunk = world.getChunkIfNonTicking(chunkIndex);
-        }
-        if (chunk == null) {
-            chunk = world.getChunkIfInMemory(chunkIndex);
-        }
-        if (chunk == null) {
+        if (!isChunkResident(world, chunkIndex)) {
             throw new IllegalStateException("block fixture chunk is not resident: " + chunkIndex);
         }
 
         int previousBlockId = NpcDebugCompatibility.isUpdate6()
                 ? NpcRuntimeBlockSectionFixtureMutator.getBlock(world, worldX, worldY, worldZ)
-                : chunk.getBlock(localX, worldY, localZ);
+                : LegacyChunkBlocks.getBlock(world, chunkIndex, localX, worldY, localZ);
         return new PreparedMutation(
                 requestId,
                 tick,
@@ -70,14 +66,7 @@ final class NpcRuntimeBlockFixtureMutator {
     }
 
     boolean reset(@Nonnull World world, @Nonnull AppliedMutation mutation) {
-        var chunk = world.getChunkIfLoaded(mutation.chunkIndex());
-        if (chunk == null) {
-            chunk = world.getChunkIfNonTicking(mutation.chunkIndex());
-        }
-        if (chunk == null) {
-            chunk = world.getChunkIfInMemory(mutation.chunkIndex());
-        }
-        return chunk != null && setBlock(world, chunk,
+        return isChunkResident(world, mutation.chunkIndex()) && setBlock(world, mutation.chunkIndex(),
                 mutation.worldX(), mutation.worldY(), mutation.worldZ(),
                 mutation.localX(), mutation.localZ(), mutation.previousBlockId());
     }
@@ -117,21 +106,14 @@ final class NpcRuntimeBlockFixtureMutator {
 
         @Nonnull
         AppliedMutation apply(@Nonnull World world) {
-            var chunk = world.getChunkIfLoaded(chunkIndex);
-            if (chunk == null) {
-                chunk = world.getChunkIfNonTicking(chunkIndex);
-            }
-            if (chunk == null) {
-                chunk = world.getChunkIfInMemory(chunkIndex);
-            }
-            if (chunk == null) {
+            if (!isChunkResident(world, chunkIndex)) {
                 throw new IllegalStateException("block fixture chunk became unavailable: " + chunkIndex);
             }
             int blockId = BlockType.getAssetMap().getIndex(appliedBlockId);
             if (blockId == AssetMapWithIndexes.NOT_FOUND) {
                 throw new IllegalArgumentException("Unknown key! " + appliedBlockId);
             }
-            boolean applied = setBlock(world, chunk, worldX, worldY, worldZ, localX, localZ, blockId);
+            boolean applied = setBlock(world, chunkIndex, worldX, worldY, worldZ, localX, localZ, blockId);
             if (!applied) {
                 throw new IllegalStateException("block fixture setBlock returned false");
             }
@@ -177,7 +159,12 @@ final class NpcRuntimeBlockFixtureMutator {
         }
     }
 
-    private static boolean setBlock(@Nonnull World world, @Nonnull WorldChunk chunk,
+    /** True when the chunk is in memory, ticking or not, as the removed World#getChunkIf* lookups checked. */
+    private static boolean isChunkResident(@Nonnull World world, long chunkIndex) {
+        return world.getChunkStore().getChunkReference(chunkIndex) != null;
+    }
+
+    private static boolean setBlock(@Nonnull World world, long chunkIndex,
                                     int worldX, int worldY, int worldZ,
                                     int localX, int localZ, int blockId) {
         BlockType blockType = blockId == BlockType.EMPTY_ID
@@ -190,8 +177,62 @@ final class NpcRuntimeBlockFixtureMutator {
             return NpcRuntimeBlockSectionFixtureMutator.setBlock(
                     world, worldX, worldY, worldZ, blockId, blockType);
         }
-        return chunk.setBlock(localX, worldY, localZ, blockId, blockType,
-                RotationTuple.NONE_INDEX, FillerBlockUtil.NO_FILLER, SetBlockSettings.NONE);
+        return LegacyChunkBlocks.setBlock(world, chunkIndex, localX, worldY, localZ, blockId, blockType);
+    }
+
+    /**
+     * Update 5 block access through WorldChunk, which Update 7 (0.7.2) no longer has. The methods are bound by
+     * name on first use, so Update 6 and later servers never resolve them.
+     */
+    private static final class LegacyChunkBlocks {
+        private static final MethodHandle GET_BLOCK = bind("getBlock",
+                MethodType.methodType(int.class, int.class, int.class, int.class));
+        private static final MethodHandle SET_BLOCK = bind("setBlock",
+                MethodType.methodType(boolean.class, int.class, int.class, int.class, int.class,
+                        BlockType.class, int.class, int.class, int.class));
+
+        private LegacyChunkBlocks() {
+        }
+
+        static int getBlock(@Nonnull World world, long chunkIndex, int localX, int y, int localZ) {
+            WorldChunk chunk = chunk(world, chunkIndex);
+            if (chunk == null) {
+                throw new IllegalStateException("block fixture chunk is not resident: " + chunkIndex);
+            }
+            try {
+                return (int) GET_BLOCK.invokeExact(chunk, localX, y, localZ);
+            } catch (Throwable throwable) {
+                throw new IllegalStateException("block fixture getBlock failed", throwable);
+            }
+        }
+
+        static boolean setBlock(@Nonnull World world, long chunkIndex, int localX, int y, int localZ,
+                                int blockId, @Nonnull BlockType blockType) {
+            WorldChunk chunk = chunk(world, chunkIndex);
+            if (chunk == null) {
+                return false;
+            }
+            try {
+                return (boolean) SET_BLOCK.invokeExact(chunk, localX, y, localZ, blockId, blockType,
+                        RotationTuple.NONE_INDEX, FillerBlockUtil.NO_FILLER, SetBlockSettings.NONE);
+            } catch (Throwable throwable) {
+                throw new IllegalStateException("block fixture setBlock failed", throwable);
+            }
+        }
+
+        @Nullable
+        private static WorldChunk chunk(@Nonnull World world, long chunkIndex) {
+            return world.getChunkStore().getChunkComponent(chunkIndex, WorldChunk.getComponentType());
+        }
+
+        @Nonnull
+        private static MethodHandle bind(@Nonnull String name, @Nonnull MethodType type) {
+            try {
+                return MethodHandles.publicLookup().findVirtual(WorldChunk.class, name, type);
+            } catch (ReflectiveOperationException exception) {
+                throw new IllegalStateException("WorldChunk#" + name + " is unavailable on this server", exception);
+            }
+        }
     }
 
     record AppliedMutation(@Nonnull String requestId,

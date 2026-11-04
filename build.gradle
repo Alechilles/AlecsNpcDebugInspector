@@ -42,7 +42,7 @@ hytaleTools {
 }
 
 tasks.named('jar') {
-    archiveFileName = "Alec's NPC Inspector! v${project.version}.jar"
+    archiveFileName = "Alecs-NPC-Inspector-v${project.version}.jar"
     manifest {
         attributes('Plugin-Group': project.group, 'Plugin-Name': project.name, 'Plugin-Version': project.version)
     }

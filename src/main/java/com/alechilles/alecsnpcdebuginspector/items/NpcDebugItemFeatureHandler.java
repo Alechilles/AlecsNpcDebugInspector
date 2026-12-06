@@ -1,5 +1,7 @@
 package com.alechilles.alecsnpcdebuginspector.items;
 
+import com.alechilles.alecsnpcdebuginspector.compat.NpcEngines;
+import com.alechilles.alecsnpcdebuginspector.compat.NpcView;
 import com.alechilles.alecsnpcdebuginspector.debug.NpcDebugSnapshotService;
 import com.alechilles.alecsnpcdebuginspector.ui.NpcDebugHighlightManager;
 import com.alechilles.alecsnpcdebuginspector.ui.NpcDebugInspectorDebugFlagsPage;
@@ -16,7 +18,6 @@ import com.hypixel.hytale.server.core.inventory.container.ItemContainer;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
-import com.hypixel.hytale.server.npc.entities.NPCEntity;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -71,7 +72,7 @@ public final class NpcDebugItemFeatureHandler {
             sendMessage(player, "No NPC targeted.");
             return false;
         }
-        NPCEntity npc = store.getComponent(targetRef, NPCEntity.getComponentType());
+        NpcView npc = NpcEngines.get().npc(targetRef, store);
         if (npc == null) {
             sendMessage(player, "Target is not an NPC.");
             return false;

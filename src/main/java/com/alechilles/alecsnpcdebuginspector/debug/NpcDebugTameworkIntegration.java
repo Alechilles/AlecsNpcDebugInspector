@@ -1,11 +1,11 @@
 package com.alechilles.alecsnpcdebuginspector.debug;
 
 import com.alechilles.alecsnpcdebuginspector.AlecsNpcDebugInspector;
+import com.alechilles.alecsnpcdebuginspector.compat.NpcView;
 import com.hypixel.hytale.component.ComponentType;
 import com.hypixel.hytale.component.Ref;
 import com.hypixel.hytale.component.Store;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
-import com.hypixel.hytale.server.npc.entities.NPCEntity;
 import java.lang.reflect.Array;
 import java.lang.reflect.Method;
 import java.time.Instant;
@@ -49,7 +49,7 @@ final class NpcDebugTameworkIntegration {
 
     @Nonnull
     List<NpcDebugTameworkField> capture(@Nullable Ref<EntityStore> npcRef,
-                                        @Nullable NPCEntity npc,
+                                        @Nullable NpcView npc,
                                         @Nonnull Store<EntityStore> store) {
         Object plugin = resolveTameworkPlugin();
         if (plugin == null) {

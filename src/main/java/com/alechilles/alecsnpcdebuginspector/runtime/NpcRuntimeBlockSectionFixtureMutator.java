@@ -9,7 +9,7 @@ import com.hypixel.hytale.server.core.universe.world.chunk.section.BlockSection;
 import com.hypixel.hytale.server.core.util.FillerBlockUtil;
 import javax.annotation.Nonnull;
 
-/** Update 6 and later block access, kept separate so Update 5 never loads section-only APIs. */
+/** Block reads and writes for harness fixtures, through the chunk store's block sections. */
 final class NpcRuntimeBlockSectionFixtureMutator {
     private NpcRuntimeBlockSectionFixtureMutator() {
     }

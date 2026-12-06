@@ -1,5 +1,7 @@
 package com.alechilles.alecsnpcdebuginspector.runtime;
 
+import com.alechilles.alecsnpcdebuginspector.compat.NpcEngines;
+import com.alechilles.alecsnpcdebuginspector.compat.NpcView;
 import com.hypixel.hytale.component.Ref;
 import com.hypixel.hytale.component.RemoveReason;
 import com.hypixel.hytale.component.Store;
@@ -12,7 +14,6 @@ import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.npc.INonPlayerCharacter;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hypixel.hytale.server.npc.NPCPlugin;
-import com.hypixel.hytale.server.npc.entities.NPCEntity;
 import it.unimi.dsi.fastutil.Pair;
 import java.util.List;
 import java.util.UUID;
@@ -57,10 +58,11 @@ public final class NpcRuntimeFixtureSpawner {
         if (spawned == null || spawned.first() == null || spawned.second() == null) {
             throw new IllegalStateException("Hytale returned no NPC for role " + fixture.roleId());
         }
-        if (!(spawned.second() instanceof NPCEntity npcEntity)) {
+        NpcView npc = NpcEngines.get().npc(spawned.first(), store);
+        if (npc == null) {
             throw new IllegalStateException("Spawned non-NPC entity for role " + fixture.roleId());
         }
-        return new SpawnedNpc(fixture.fixtureId(), fixture.kind(), fixture.roleId(), fixture.targetSlot(), spawned.first(), npcEntity);
+        return new SpawnedNpc(fixture.fixtureId(), fixture.kind(), fixture.roleId(), fixture.targetSlot(), spawned.first(), npc.getUuid());
     }
 
     @Nonnull
@@ -128,12 +130,7 @@ public final class NpcRuntimeFixtureSpawner {
                              @Nonnull String roleId,
                              @Nullable String targetSlot,
                              @Nonnull Ref<EntityStore> ref,
-                             @Nonnull NPCEntity npc) {
-        @Nullable
-        public UUID uuid() {
-            return npc.getUuid();
-        }
-
+                             @Nullable UUID uuid) {
         @Nonnull
         public NpcRuntimeFixtureSpawnResult toSpawnResult() {
             return new NpcRuntimeFixtureSpawnResult(fixtureId, kind, true, uuid(), roleId, targetSlot, "spawned");

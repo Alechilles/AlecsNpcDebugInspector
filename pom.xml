@@ -22,7 +22,24 @@
         <hytale.userdata.path>C:/Users/22ale/AppData/Roaming/Hytale/UserData</hytale.userdata.path>
         <hytale.jdk.path>C:/Program Files/Eclipse Adoptium/jdk-25.0.1.8-hotspot</hytale.jdk.path>
         <alec.npcRuntime.autoEnable>false</alec.npcRuntime.autoEnable>
+        <!-- Servers the engine adapters compile against (src/hytale07, src/hytale08). Keep in step with gradle.properties. -->
+        <hytale07.server.version>0.7.7</hytale07.server.version>
+        <hytale08.server.version>0.8.0-pre.8</hytale08.server.version>
+        <hytale.adapter.servers>${project.build.directory}/engine-adapter-servers</hytale.adapter.servers>
     </properties>
+
+    <repositories>
+        <repository>
+            <id>hytale-release</id>
+            <url>https://maven.hytale.com/release</url>
+            <snapshots><enabled>false</enabled></snapshots>
+        </repository>
+        <repository>
+            <id>hytale-pre-release</id>
+            <url>https://maven.hytale.com/pre-release</url>
+            <snapshots><enabled>false</enabled></snapshots>
+        </repository>
+    </repositories>
 
     <dependencies>
         <dependency>
@@ -73,6 +90,77 @@
                 <configuration>
                     <release>25</release>
                 </configuration>
+            </plugin>
+            <!--
+                One jar serves Hytale 0.7 and 0.8. The engine reads that differ live behind compat.NpcEngine,
+                with one adapter per engine compiled against that engine's server. The jar loads only the
+                adapter for the running server. maven.hytale.com prunes old builds: bump the pinned versions
+                when one is gone and not in the local repository.
+            -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-dependency-plugin</artifactId>
+                <version>3.8.1</version>
+                <executions>
+                    <execution>
+                        <id>engine-adapter-servers</id>
+                        <phase>process-classes</phase>
+                        <goals>
+                            <goal>copy</goal>
+                        </goals>
+                        <configuration>
+                            <outputDirectory>${hytale.adapter.servers}</outputDirectory>
+                            <artifactItems>
+                                <artifactItem>
+                                    <groupId>com.hypixel.hytale</groupId>
+                                    <artifactId>Server</artifactId>
+                                    <version>${hytale07.server.version}</version>
+                                    <destFileName>Server-hytale07.jar</destFileName>
+                                </artifactItem>
+                                <artifactItem>
+                                    <groupId>com.hypixel.hytale</groupId>
+                                    <artifactId>Server</artifactId>
+                                    <version>${hytale08.server.version}</version>
+                                    <destFileName>Server-hytale08.jar</destFileName>
+                                </artifactItem>
+                            </artifactItems>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-antrun-plugin</artifactId>
+                <version>3.1.0</version>
+                <executions>
+                    <execution>
+                        <id>compile-engine-adapters</id>
+                        <phase>process-classes</phase>
+                        <goals>
+                            <goal>run</goal>
+                        </goals>
+                        <configuration>
+                            <target>
+                                <javac srcdir="${project.basedir}/src/hytale07/java"
+                                       destdir="${project.build.outputDirectory}"
+                                       release="25" encoding="UTF-8" includeantruntime="false" failonerror="true">
+                                    <classpath>
+                                        <pathelement location="${project.build.outputDirectory}"/>
+                                        <pathelement location="${hytale.adapter.servers}/Server-hytale07.jar"/>
+                                    </classpath>
+                                </javac>
+                                <javac srcdir="${project.basedir}/src/hytale08/java"
+                                       destdir="${project.build.outputDirectory}"
+                                       release="25" encoding="UTF-8" includeantruntime="false" failonerror="true">
+                                    <classpath>
+                                        <pathelement location="${project.build.outputDirectory}"/>
+                                        <pathelement location="${hytale.adapter.servers}/Server-hytale08.jar"/>
+                                    </classpath>
+                                </javac>
+                            </target>
+                        </configuration>
+                    </execution>
+                </executions>
             </plugin>
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>

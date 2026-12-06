@@ -1,5 +1,7 @@
 package com.alechilles.alecsnpcdebuginspector.ui;
 
+import com.alechilles.alecsnpcdebuginspector.compat.NpcEngines;
+import com.alechilles.alecsnpcdebuginspector.compat.NpcView;
 import com.hypixel.hytale.codec.Codec;
 import com.hypixel.hytale.codec.ExtraInfo;
 import com.hypixel.hytale.codec.KeyedCodec;
@@ -19,7 +21,6 @@ import com.hypixel.hytale.server.core.ui.builder.UIEventBuilder;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
-import com.hypixel.hytale.server.npc.entities.NPCEntity;
 import com.hypixel.hytale.server.npc.role.RoleDebugFlags;
 import java.io.IOException;
 import java.util.EnumSet;
@@ -315,7 +316,7 @@ public final class NpcDebugInspectorDebugFlagsPage
         if (npcRef == null || !npcRef.isValid()) {
             return null;
         }
-        NPCEntity npc = store.getComponent(npcRef, NPCEntity.getComponentType());
+        NpcView npc = NpcEngines.get().npc(npcRef, store);
         if (npc == null) {
             return null;
         }
@@ -325,7 +326,7 @@ public final class NpcDebugInspectorDebugFlagsPage
     @Nonnull
     private String resolveNpcDisplayLabel(@Nonnull Ref<EntityStore> npcRef,
                                           @Nonnull Store<EntityStore> store,
-                                          @Nonnull NPCEntity npc) {
+                                          @Nonnull NpcView npc) {
         PersistentDisplayName persistentDisplayName = store.getComponent(npcRef, PersistentDisplayName.getComponentType());
         if (persistentDisplayName != null && persistentDisplayName.getDisplayName() != null) {
             String ansi = persistentDisplayName.getDisplayName().getAnsiMessage();
@@ -357,7 +358,7 @@ public final class NpcDebugInspectorDebugFlagsPage
     }
 
     private record TargetContext(@Nonnull Ref<EntityStore> npcRef,
-                                 @Nonnull NPCEntity npc,
+                                 @Nonnull NpcView npc,
                                  @Nonnull Store<EntityStore> store) {
     }
 

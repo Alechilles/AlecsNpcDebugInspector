@@ -1,14 +1,15 @@
 package com.alechilles.alecsnpcdebuginspector.commands;
 
+import com.alechilles.alecsnpcdebuginspector.compat.NpcEngines;
 import com.hypixel.hytale.component.ArchetypeChunk;
 import com.hypixel.hytale.component.CommandBuffer;
 import com.hypixel.hytale.component.Ref;
 import com.hypixel.hytale.component.Store;
 import com.hypixel.hytale.component.query.Query;
+import com.hypixel.hytale.server.core.entity.UUIDComponent;
 import com.hypixel.hytale.server.core.modules.entity.component.HeadRotation;
 import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
-import com.hypixel.hytale.server.npc.entities.NPCEntity;
 import java.util.UUID;
 import javax.annotation.Nullable;
 import org.joml.Vector3d;
@@ -41,12 +42,13 @@ public final class NpcDebugTargeting {
         forward.normalize();
 
         BestCandidate best = new BestCandidate();
+        var npcType = NpcEngines.get().npcComponentType();
         store.forEachChunk(Query.any(), (ArchetypeChunk<EntityStore> chunk, CommandBuffer<EntityStore> commandBuffer) -> {
             int size = chunk.size();
             for (int i = 0; i < size; i++) {
-                NPCEntity npc = chunk.getComponent(i, NPCEntity.getComponentType());
+                UUIDComponent npcUuid = chunk.getComponent(i, UUIDComponent.getComponentType());
                 TransformComponent npcTransform = chunk.getComponent(i, TransformComponent.getComponentType());
-                if (npc == null || npcTransform == null) {
+                if (npcUuid == null || npcTransform == null || chunk.getComponent(i, npcType) == null) {
                     continue;
                 }
                 Vector3d toNpc = new Vector3d(npcTransform.getPosition()).sub(playerPos);
@@ -63,7 +65,7 @@ public final class NpcDebugTargeting {
                 if (score > best.score) {
                     best.score = score;
                     best.ref = chunk.getReferenceTo(i);
-                    best.npcUuid = npc.getUuid();
+                    best.npcUuid = npcUuid.getUuid();
                 }
             }
         });

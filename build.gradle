@@ -26,16 +26,51 @@ configurations.named('testImplementation') {
     extendsFrom(configurations.compileOnly)
 }
 
+// One jar serves Hytale 0.7 and 0.8. The few engine reads that differ live behind compat.NpcEngine, with one
+// adapter per engine in its own source set, compiled against that engine's server (pinned in gradle.properties;
+// maven.hytale.com prunes old builds, so bump the pin when a pinned build is gone and not cached).
+repositories {
+    maven {
+        name = 'Hytale Server Release (engine adapters)'
+        url = uri('https://maven.hytale.com/release')
+        content { includeModule('com.hypixel.hytale', 'Server') }
+    }
+    maven {
+        name = 'Hytale Server Pre-Release (engine adapters)'
+        url = uri('https://maven.hytale.com/pre-release')
+        content { includeModule('com.hypixel.hytale', 'Server') }
+    }
+}
+
+def engineAdapters = [
+        hytale07: localProperty('hytale07_server_version'),
+        hytale08: localProperty('hytale08_server_version'),
+]
+engineAdapters.each { name, serverVersion ->
+    def server = configurations.create("${name}Server") {
+        canBeConsumed = false
+        canBeResolved = true
+        transitive = false
+    }
+    dependencies.add(server.name, "com.hypixel.hytale:Server:${serverVersion}")
+    def adapter = sourceSets.create(name) {
+        java.srcDir "src/${name}/java"
+        compileClasspath = sourceSets.main.output + server
+    }
+    tasks.named('jar') { from(adapter.output) }
+    sourceSets.test.runtimeClasspath += adapter.output
+}
+
 hytaleTools {
     hytaleVersion = localProperty('hytale_version')
     patchline = localProperty('hytale_patchline')
-    manifestServerVersion = '>=0.5.0 <0.8.0 || >=0.7.0-pre.4 <0.7.0'
+    manifestServerVersion = '>=0.7.0 <0.9.0 || >=0.8.0-pre.1 <0.8.0'
     manifestGroup = 'Alechilles'
     modId = "Alec's NPC Inspector!"
     modDescription = 'Standalone NPC debug inspector with in-game detail UI.'
     modCredits = 'Alec (Alechilles)||https://www.curseforge.com/members/alechilles/projects'
     mainClass = 'com.alechilles.alecsnpcdebuginspector.AlecsNpcDebugInspector'
-    manifestOptionalDependencies = "Alechilles:Alec's Tamework!=>=3.0.0 <6.0.0"
+    manifestOptionalDependencies = "Alechilles:Alec's Tamework!=>=3.0.0 <7.0.0"
     curseforgeId = '1476193'
     includesPack = true
     bundleAssetEditorRuntime = false

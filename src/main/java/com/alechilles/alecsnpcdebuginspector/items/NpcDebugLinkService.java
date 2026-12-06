@@ -1,6 +1,8 @@
 package com.alechilles.alecsnpcdebuginspector.items;
 
 import com.alechilles.alecsnpcdebuginspector.compat.NpcDebugCompatibility;
+import com.alechilles.alecsnpcdebuginspector.compat.NpcEngines;
+import com.alechilles.alecsnpcdebuginspector.compat.NpcView;
 import com.alechilles.alecsnpcdebuginspector.ui.NpcDebugLinkedEntry;
 import com.hypixel.hytale.codec.Codec;
 import com.hypixel.hytale.component.ComponentType;
@@ -18,7 +20,6 @@ import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hypixel.hytale.server.flock.FlockMembership;
 import com.hypixel.hytale.server.npc.NPCPlugin;
-import com.hypixel.hytale.server.npc.entities.NPCEntity;
 import com.hypixel.hytale.server.npc.role.support.StateSupport;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
@@ -123,7 +124,7 @@ final class NpcDebugLinkService {
                 ));
                 continue;
             }
-            NPCEntity npc = store.getComponent(npcRef, NPCEntity.getComponentType());
+            NpcView npc = NpcEngines.get().npc(npcRef, store);
             if (npc == null) {
                 out.add(new NpcDebugLinkedEntry(
                         uuid,
@@ -218,7 +219,7 @@ final class NpcDebugLinkService {
     @Nonnull
     private String resolveDisplayName(@Nonnull Ref<EntityStore> npcRef,
                                       @Nonnull Store<EntityStore> store,
-                                      @Nonnull NPCEntity npc) {
+                                      @Nonnull NpcView npc) {
         PersistentDisplayName persistentDisplayName = store.getComponent(npcRef, PersistentDisplayName.getComponentType());
         if (persistentDisplayName != null && persistentDisplayName.getDisplayName() != null) {
             String ansi = persistentDisplayName.getDisplayName().getAnsiMessage();
@@ -242,7 +243,7 @@ final class NpcDebugLinkService {
     }
 
     @Nonnull
-    private String resolveRoleId(@Nonnull NPCEntity npc) {
+    private String resolveRoleId(@Nonnull NpcView npc) {
         int roleIndex = npc.getRoleIndex();
         if (roleIndex >= 0 && NPCPlugin.get() != null) {
             String roleId = NPCPlugin.get().getName(roleIndex);
@@ -257,7 +258,7 @@ final class NpcDebugLinkService {
     @Nonnull
     private String resolveStateName(@Nonnull Ref<EntityStore> npcRef,
                                     @Nonnull Store<EntityStore> store,
-                                    @Nonnull NPCEntity npc) {
+                                    @Nonnull NpcView npc) {
         if (npc.getRole() == null) {
             return "<unknown>";
         }

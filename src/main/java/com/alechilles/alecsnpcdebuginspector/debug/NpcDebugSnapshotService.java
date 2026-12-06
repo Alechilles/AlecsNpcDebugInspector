@@ -1,6 +1,8 @@
 package com.alechilles.alecsnpcdebuginspector.debug;
 
 import com.alechilles.alecsnpcdebuginspector.compat.NpcDebugCompatibility;
+import com.alechilles.alecsnpcdebuginspector.compat.NpcEngines;
+import com.alechilles.alecsnpcdebuginspector.compat.NpcView;
 import com.alechilles.alecsnpcdebuginspector.metrics.NpcWorkMetricSnapshot;
 import com.alechilles.alecsnpcdebuginspector.metrics.NpcWorkMetricWeights;
 import com.alechilles.alecsnpcdebuginspector.metrics.NpcWorkMetricsCollector;
@@ -30,7 +32,6 @@ import com.hypixel.hytale.server.flock.FlockMembership;
 import com.hypixel.hytale.server.npc.NPCPlugin;
 import com.hypixel.hytale.server.npc.components.SpawnBeaconReference;
 import com.hypixel.hytale.server.npc.components.SpawnMarkerReference;
-import com.hypixel.hytale.server.npc.entities.NPCEntity;
 import com.hypixel.hytale.server.npc.entities.PathManager;
 import com.hypixel.hytale.server.npc.instructions.Instruction;
 import com.hypixel.hytale.server.npc.movement.controllers.MotionController;
@@ -45,7 +46,6 @@ import com.hypixel.hytale.server.npc.util.DamageData;
 import com.hypixel.hytale.server.npc.util.expression.StdScope;
 import com.hypixel.hytale.server.npc.util.expression.ValueType;
 import com.hypixel.hytale.server.spawning.assets.spawns.config.WorldNPCSpawn;
-import com.hypixel.hytale.server.spawning.beacons.LegacySpawnBeaconEntity;
 import com.hypixel.hytale.server.spawning.spawnmarkers.SpawnMarkerEntity;
 import it.unimi.dsi.fastutil.ints.Int2IntMap;
 import java.lang.reflect.Field;
@@ -130,7 +130,7 @@ public final class NpcDebugSnapshotService {
         Set<NpcDebugEventCategory> enabledEventCategories =
                 NpcDebugEventLogFilterSettings.getEnabledCategories(viewerUuid);
         boolean loaded = targetRef != null && targetRef.isValid();
-        NPCEntity npc = loaded ? store.getComponent(targetRef, NPCEntity.getComponentType()) : null;
+        NpcView npc = loaded ? NpcEngines.get().npc(targetRef, store) : null;
         if (npc == null) {
             loaded = false;
         }
@@ -240,7 +240,7 @@ public final class NpcDebugSnapshotService {
                                         @Nullable Ref<EntityStore> npcRef,
                                         @Nullable Ref<EntityStore> observerRef,
                                         @Nonnull Store<EntityStore> store,
-                                        @Nullable NPCEntity npc,
+                                        @Nullable NpcView npc,
                                         @Nonnull Instant now) {
         StringBuilder sb = new StringBuilder();
         String uuidText = npcUuid != null ? npcUuid.toString() : "<unknown>";
@@ -376,7 +376,7 @@ public final class NpcDebugSnapshotService {
     private String buildTameworkSection(@Nullable UUID npcUuid,
                                         @Nullable Ref<EntityStore> npcRef,
                                         @Nonnull Store<EntityStore> store,
-                                        @Nullable NPCEntity npc,
+                                        @Nullable NpcView npc,
                                         @Nonnull Instant now) {
         StringBuilder sb = new StringBuilder();
         List<NpcDebugTameworkField> fields = tameworkIntegration.capture(npcRef, npc, store);
@@ -418,7 +418,7 @@ public final class NpcDebugSnapshotService {
 
     @Nonnull
     private String buildTameworkResolvedConfigSection(@Nullable UUID npcUuid,
-                                                      @Nullable NPCEntity npc,
+                                                      @Nullable NpcView npc,
                                                       @Nonnull Instant now) {
         String liveRoleId = npc != null ? resolveRoleId(npc) : null;
         return buildTameworkFieldSection(
@@ -461,7 +461,7 @@ public final class NpcDebugSnapshotService {
     private String buildAiSection(@Nullable UUID npcUuid,
                                   @Nullable Ref<EntityStore> npcRef,
                                   @Nonnull Store<EntityStore> store,
-                                  @Nullable NPCEntity npc,
+                                  @Nullable NpcView npc,
                                   @Nonnull Instant now) {
         StringBuilder sb = new StringBuilder();
         if (npc == null || npc.getRole() == null) {
@@ -504,9 +504,9 @@ public final class NpcDebugSnapshotService {
         appendTrackedLine(sb, npcUuid, now, "ai.bodyStep", "Current Body Step", resolveInstructionLabel(readField(role, "lastBodyMotionStep", Instruction.class)), true, false);
         appendTrackedLine(sb, npcUuid, now, "ai.headStep", "Current Head Step", resolveInstructionLabel(readField(role, "lastHeadMotionStep", Instruction.class)), true, false);
         appendTrackedLine(sb, npcUuid, now, "ai.nextBodyStep", "Queued Body Step",
-                resolveInstructionLabel(NpcDebugCompatibility.nextBodyMotionStep(role, entitySupport, npcRef, store)), true, false);
+                resolveInstructionLabel(NpcDebugCompatibility.nextBodyMotionStep(npcRef, store)), true, false);
         appendTrackedLine(sb, npcUuid, now, "ai.nextHeadStep", "Queued Head Step",
-                resolveInstructionLabel(NpcDebugCompatibility.nextHeadMotionStep(role, entitySupport, npcRef, store)), true, false);
+                resolveInstructionLabel(NpcDebugCompatibility.nextHeadMotionStep(npcRef, store)), true, false);
         appendTrackedLine(sb, npcUuid, now, "ai.interactionInstruction", "Interaction Instruction", resolveInstructionLabel(role.getInteractionInstruction()), true, false);
         appendTrackedLine(sb, npcUuid, now, "ai.deathInstruction", "Death Instruction", resolveInstructionLabel(role.getDeathInstruction()), true, false);
 
@@ -564,7 +564,7 @@ public final class NpcDebugSnapshotService {
     private String buildTargetingSection(@Nullable UUID npcUuid,
                                          @Nullable Ref<EntityStore> npcRef,
                                          @Nonnull Store<EntityStore> store,
-                                         @Nullable NPCEntity npc,
+                                         @Nullable NpcView npc,
                                          @Nonnull Instant now) {
         StringBuilder sb = new StringBuilder();
         if (npc == null || npc.getRole() == null) {
@@ -601,7 +601,7 @@ public final class NpcDebugSnapshotService {
         );
 
         EntitySupport entitySupport = NpcDebugCompatibility.entitySupport(role, npcRef, store);
-        StdScope scope = entitySupport != null ? entitySupport.getSensorScope() : null;
+        StdScope scope = NpcEngines.get().sensorScope(entitySupport);
         Map<String, String> scopeValues = snapshotScopeValues(scope);
         appendTrackedLine(sb, npcUuid, now, "targeting.scopeCount", "Sensor Scope Keys", String.valueOf(scopeValues.size()), true, false);
 
@@ -621,7 +621,7 @@ public final class NpcDebugSnapshotService {
     private String buildPathingSection(@Nullable UUID npcUuid,
                                        @Nullable Ref<EntityStore> npcRef,
                                        @Nonnull Store<EntityStore> store,
-                                       @Nullable NPCEntity npc,
+                                       @Nullable NpcView npc,
                                        @Nonnull Instant now) {
         StringBuilder sb = new StringBuilder();
         if (npc == null || npcRef == null || !npcRef.isValid() || npc.getRole() == null) {
@@ -672,7 +672,7 @@ public final class NpcDebugSnapshotService {
     private String buildTimerSection(@Nullable UUID npcUuid,
                                      @Nullable Ref<EntityStore> npcRef,
                                      @Nonnull Store<EntityStore> store,
-                                     @Nullable NPCEntity npc,
+                                     @Nullable NpcView npc,
                                      @Nonnull Instant now) {
         StringBuilder sb = new StringBuilder();
         if (npc == null || npc.getRole() == null) {
@@ -695,7 +695,7 @@ public final class NpcDebugSnapshotService {
 
         EntitySupport entitySupport = NpcDebugCompatibility.entitySupport(npc.getRole(), npcRef, store);
         Map<String, String> scopeValues = snapshotScopeValues(
-                entitySupport != null ? entitySupport.getSensorScope() : null
+                NpcEngines.get().sensorScope(entitySupport)
         );
         List<Map.Entry<String, String>> timerKeys = filterScope(scopeValues,
                 "timer", "time", "cooldown", "window", "delay", "pause", "until", "respawn", "lock");
@@ -717,7 +717,7 @@ public final class NpcDebugSnapshotService {
     private String buildLifecycleSection(@Nullable UUID npcUuid,
                                          @Nullable Ref<EntityStore> npcRef,
                                          @Nonnull Store<EntityStore> store,
-                                         @Nullable NPCEntity npc,
+                                         @Nullable NpcView npc,
                                          @Nonnull Instant now) {
         StringBuilder sb = new StringBuilder();
         appendTrackedLine(sb, npcUuid, now, "lifecycle.spawnSource", "Spawn Source",
@@ -732,17 +732,17 @@ public final class NpcDebugSnapshotService {
         appendTrackedLine(sb, npcUuid, now, "lifecycle.isPlayingDespawnAnim", "Playing Despawn Animation", String.valueOf(npc.isPlayingDespawnAnim()), true, false);
         appendTrackedLine(sb, npcUuid, now, "lifecycle.requiresLeashPosition", "Requires Leash Position", String.valueOf(npc.requiresLeashPosition()), true, false);
         appendTrackedLine(sb, npcUuid, now, "lifecycle.isReserved", "Reserved", String.valueOf(npc.isReserved()), true, false);
-        appendTrackedLine(sb, npcUuid, now, "lifecycle.isSpawnTracked", "Spawn Tracked", String.valueOf(readBooleanField(npc, "isSpawnTracked", false)), true, false);
+        appendTrackedLine(sb, npcUuid, now, "lifecycle.isSpawnTracked", "Spawn Tracked", String.valueOf(readBooleanField(npc.state(), "isSpawnTracked", false)), true, false);
         appendTrackedLine(sb, npcUuid, now, "lifecycle.worldGenId", "Legacy Worldgen Id", String.valueOf(npc.getLegacyWorldgenId()), true, false);
-        appendTrackedLine(sb, npcUuid, now, "lifecycle.spawnConfig", "Spawn Config", safeText(readField(npc, "spawnConfigurationName", String.class), "<none>"), true, false);
-        appendTrackedLine(sb, npcUuid, now, "lifecycle.spawnRole", "Spawn Role", safeText(readField(npc, "spawnRoleName", String.class), "<none>"), true, false);
+        appendTrackedLine(sb, npcUuid, now, "lifecycle.spawnConfig", "Spawn Config", safeText(readField(npc.state(), "spawnConfigurationName", String.class), "<none>"), true, false);
+        appendTrackedLine(sb, npcUuid, now, "lifecycle.spawnRole", "Spawn Role", safeText(readField(npc.state(), "spawnRoleName", String.class), "<none>"), true, false);
 
         boolean dead = npcRef != null && npcRef.isValid() && store.getArchetype(npcRef).contains(DeathComponent.getComponentType());
         appendTrackedLine(sb, npcUuid, now, "lifecycle.dead", "Has Death Component", String.valueOf(dead), true, true);
 
         EntitySupport entitySupport = NpcDebugCompatibility.entitySupport(npc.getRole(), npcRef, store);
         Map<String, String> scopeValues = snapshotScopeValues(
-                entitySupport != null ? entitySupport.getSensorScope() : null
+                NpcEngines.get().sensorScope(entitySupport)
         );
         List<Map.Entry<String, String>> lifecycleKeys = filterScope(scopeValues,
                 "age", "baby", "adult", "spawn", "despawn", "growth", "mature", "stage", "life");
@@ -753,19 +753,17 @@ public final class NpcDebugSnapshotService {
     @Nonnull
     private String resolveSpawnSource(@Nullable Ref<EntityStore> npcRef,
                                             @Nonnull Store<EntityStore> store,
-                                            @Nullable NPCEntity npc) {
+                                            @Nullable NpcView npc) {
         if (npcRef == null || !npcRef.isValid() || npc == null) return "Unavailable";
 
         var beaconType = SpawnBeaconReference.getComponentType();
         var beaconLink = beaconType == null ? null : store.getComponent(npcRef, beaconType);
         if (beaconLink != null) {
             var beaconRef = beaconLink.getReference().getEntity(store);
-            var entityType = LegacySpawnBeaconEntity.getComponentType();
-            var beacon = beaconRef == null || !beaconRef.isValid() || entityType == null
-                    ? null : store.getComponent(beaconRef, entityType);
-            return beacon == null || beacon.getSpawnWrapper() == null
+            var spawn = beaconRef == null ? null : NpcEngines.get().legacyBeaconSpawn(beaconRef, store);
+            return spawn == null
                     ? "Beacon (source unavailable)"
-                    : "Beacon: " + beacon.getSpawnWrapper().getSpawn().getId();
+                    : "Beacon: " + spawn.getSpawn().getId();
         }
 
         var markerType = SpawnMarkerReference.getComponentType();
@@ -792,7 +790,7 @@ public final class NpcDebugSnapshotService {
     private String buildRelationshipsSection(@Nullable UUID npcUuid,
                                              @Nullable Ref<EntityStore> npcRef,
                                              @Nonnull Store<EntityStore> store,
-                                             @Nullable NPCEntity npc,
+                                             @Nullable NpcView npc,
                                              @Nonnull Instant now) {
         StringBuilder sb = new StringBuilder();
         if (npc == null || npc.getRole() == null || npcRef == null || !npcRef.isValid()) {
@@ -825,7 +823,7 @@ public final class NpcDebugSnapshotService {
 
         EntitySupport entitySupport = NpcDebugCompatibility.entitySupport(role, npcRef, store);
         Map<String, String> scopeValues = snapshotScopeValues(
-                entitySupport != null ? entitySupport.getSensorScope() : null
+                NpcEngines.get().sensorScope(entitySupport)
         );
         List<Map.Entry<String, String>> relationshipKeys = filterScope(scopeValues,
                 "owner", "tamer", "leader", "follower", "flock", "home", "leash", "parent", "mate", "bond");
@@ -839,7 +837,7 @@ public final class NpcDebugSnapshotService {
     private String buildCombatSection(@Nullable UUID npcUuid,
                                       @Nullable Ref<EntityStore> npcRef,
                                       @Nonnull Store<EntityStore> store,
-                                      @Nullable NPCEntity npc,
+                                      @Nullable NpcView npc,
                                       @Nonnull Instant now) {
         StringBuilder sb = new StringBuilder();
         if (npc == null || npc.getRole() == null) {
@@ -884,7 +882,7 @@ public final class NpcDebugSnapshotService {
 
     @Nonnull
     private String buildInventorySection(@Nullable UUID npcUuid,
-                                         @Nullable NPCEntity npc,
+                                         @Nullable NpcView npc,
                                          @Nonnull Instant now) {
         StringBuilder sb = new StringBuilder();
         if (npc == null) {
@@ -909,7 +907,7 @@ public final class NpcDebugSnapshotService {
     private String buildAlarmSection(@Nullable UUID npcUuid,
                                      @Nullable Ref<EntityStore> npcRef,
                                      @Nonnull Store<EntityStore> store,
-                                     @Nullable NPCEntity npc,
+                                     @Nullable NpcView npc,
                                      @Nonnull Instant now) {
         StringBuilder sb = new StringBuilder();
         if (npc == null) {
@@ -917,7 +915,7 @@ public final class NpcDebugSnapshotService {
             return sb.toString().trim();
         }
 
-        AlarmStore alarmStore = NpcDebugCompatibility.alarmStore(npc, npcRef, store);
+        AlarmStore alarmStore = NpcDebugCompatibility.alarmStore(npcRef, store);
         Map<String, Alarm> alarms = readAlarmMap(alarmStore);
         appendTrackedLine(sb, npcUuid, now, "alarms.count", "Alarm Count", String.valueOf(alarms.size()), true, false);
         if (alarms.isEmpty()) {
@@ -947,7 +945,7 @@ public final class NpcDebugSnapshotService {
     private String buildFlagSection(@Nullable UUID npcUuid,
                                     @Nullable Ref<EntityStore> npcRef,
                                     @Nonnull Store<EntityStore> store,
-                                    @Nullable NPCEntity npc,
+                                    @Nullable NpcView npc,
                                     @Nonnull Instant now) {
         StringBuilder sb = new StringBuilder();
         if (npc == null || npc.getRole() == null) {
@@ -972,7 +970,7 @@ public final class NpcDebugSnapshotService {
 
         EntitySupport entitySupport = NpcDebugCompatibility.entitySupport(role, npcRef, store);
         Map<String, String> scopeValues = snapshotScopeValues(
-                entitySupport != null ? entitySupport.getSensorScope() : null
+                NpcEngines.get().sensorScope(entitySupport)
         );
         List<Map.Entry<String, String>> boolEntries = new ArrayList<>();
         for (Map.Entry<String, String> entry : scopeValues.entrySet()) {
@@ -991,7 +989,7 @@ public final class NpcDebugSnapshotService {
     private String buildComponentSection(@Nullable UUID npcUuid,
                                          @Nullable Ref<EntityStore> npcRef,
                                          @Nonnull Store<EntityStore> store,
-                                         @Nullable NPCEntity npc,
+                                         @Nullable NpcView npc,
                                          @Nonnull Instant now) {
         StringBuilder sb = new StringBuilder();
         if (npcRef == null || !npcRef.isValid() || npc == null) {
@@ -1012,7 +1010,7 @@ public final class NpcDebugSnapshotService {
                 now,
                 "components.alarmStore",
                 "AlarmStore",
-                String.valueOf(NpcDebugCompatibility.alarmStore(npc, npcRef, store) != null),
+                String.valueOf(NpcDebugCompatibility.alarmStore(npcRef, store) != null),
                 true,
                 false
         );
@@ -1025,7 +1023,7 @@ public final class NpcDebugSnapshotService {
     private String buildFlockSection(@Nullable UUID npcUuid,
                                      @Nullable Ref<EntityStore> npcRef,
                                      @Nonnull Store<EntityStore> store,
-                                     @Nullable NPCEntity npc,
+                                     @Nullable NpcView npc,
                                      @Nonnull Instant now) {
         StringBuilder sb = new StringBuilder();
         if (npc == null || npcRef == null || !npcRef.isValid()) {
@@ -1541,7 +1539,7 @@ public final class NpcDebugSnapshotService {
     }
 
     @Nonnull
-    private String resolveStateName(@Nonnull NPCEntity npc,
+    private String resolveStateName(@Nonnull NpcView npc,
                                    @Nullable Ref<EntityStore> npcRef,
                                    @Nonnull Store<EntityStore> store) {
         Role role = npc.getRole();
@@ -1576,7 +1574,7 @@ public final class NpcDebugSnapshotService {
     }
 
     @Nonnull
-    private String resolveDisplaySubStateName(@Nonnull NPCEntity npc,
+    private String resolveDisplaySubStateName(@Nonnull NpcView npc,
                                               @Nonnull Role role,
                                               @Nullable StateSupport stateSupport) {
         if (stateSupport == null) {
@@ -1724,7 +1722,7 @@ public final class NpcDebugSnapshotService {
     }
 
     @Nonnull
-    private String resolveRoleId(@Nonnull NPCEntity npc) {
+    private String resolveRoleId(@Nonnull NpcView npc) {
         int roleIndex = npc.getRoleIndex();
         if (roleIndex >= 0) {
             NPCPlugin npcPlugin = NPCPlugin.get();
@@ -1741,7 +1739,7 @@ public final class NpcDebugSnapshotService {
     @Nonnull
     private String resolveDisplayName(@Nullable Ref<EntityStore> npcRef,
                                       @Nonnull Store<EntityStore> store,
-                                      @Nonnull NPCEntity npc) {
+                                      @Nonnull NpcView npc) {
         String preferred = resolveDisplayNameOnly(npcRef, store, npc);
         if (preferred != null) {
             return preferred;
@@ -1752,7 +1750,7 @@ public final class NpcDebugSnapshotService {
     @Nullable
     private String resolveDisplayNameOnly(@Nullable Ref<EntityStore> npcRef,
                                           @Nonnull Store<EntityStore> store,
-                                          @Nonnull NPCEntity npc) {
+                                          @Nonnull NpcView npc) {
         String displayName = resolveDisplayNameFromComponent(npcRef, store);
         if (displayName != null) {
             return displayName;
@@ -1819,7 +1817,8 @@ public final class NpcDebugSnapshotService {
         }
 
         String preferredName;
-        if (targetEntity instanceof NPCEntity targetNpc) {
+        NpcView targetNpc = NpcEngines.get().npc(ref, store);
+        if (targetNpc != null) {
             preferredName = firstNonBlank(
                     resolveDisplayNameOnly(ref, store, targetNpc),
                     resolveEntityNameFromNameKey(targetNpc),
@@ -1919,7 +1918,7 @@ public final class NpcDebugSnapshotService {
     }
 
     @Nullable
-    private String resolveEntityNameFromNameKey(@Nonnull NPCEntity npc) {
+    private String resolveEntityNameFromNameKey(@Nonnull NpcView npc) {
         Role role = npc.getRole();
         if (role != null) {
             String nameTranslationKey = readField(role, "nameTranslationKey", String.class);

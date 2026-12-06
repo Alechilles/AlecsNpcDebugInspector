@@ -23,16 +23,14 @@ class ManifestServerVersionRangeTest {
         SemverRange range = manifest.getServerVersion();
 
         assertAll(
-                () -> assertTrue(satisfies(range, "0.5.0")),
-                () -> assertTrue(satisfies(range, "0.5.6")),
-                () -> assertTrue(satisfies(range, "0.5.7")),
-                () -> assertTrue(satisfies(range, "0.6.0")),
-                () -> assertFalse(satisfies(range, "0.4.9")),
-                () -> assertFalse(satisfies(range, "0.6.0-pre.11")),
-                () -> assertTrue(satisfies(range, "0.7.0-pre.4")),
                 () -> assertTrue(satisfies(range, "0.7.0")),
-                () -> assertFalse(satisfies(range, "0.7.0-pre.3")),
-                () -> assertFalse(satisfies(range, "0.8.0"))
+                () -> assertTrue(satisfies(range, "0.7.7")),
+                () -> assertTrue(satisfies(range, "0.8.0-pre.8")),
+                () -> assertTrue(satisfies(range, "0.8.0")),
+                () -> assertTrue(satisfies(range, "0.8.3")),
+                () -> assertFalse(satisfies(range, "0.6.9")),
+                () -> assertFalse(satisfies(range, "0.9.0-pre.1")),
+                () -> assertFalse(satisfies(range, "0.9.0"))
         );
     }
 

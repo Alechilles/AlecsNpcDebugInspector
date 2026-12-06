@@ -1,10 +1,10 @@
 package com.alechilles.alecsnpcdebuginspector.ui;
 
+import com.alechilles.alecsnpcdebuginspector.compat.NpcView;
 import com.hypixel.hytale.component.Ref;
 import com.hypixel.hytale.component.Store;
 import com.hypixel.hytale.server.core.entity.nameplate.Nameplate;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
-import com.hypixel.hytale.server.npc.entities.NPCEntity;
 import com.hypixel.hytale.server.npc.role.RoleDebugFlags;
 import java.util.EnumSet;
 import javax.annotation.Nonnull;
@@ -26,7 +26,7 @@ public final class NpcDebugRoleDebugFlagService {
      * Returns a defensive copy of active debug flags for the given NPC.
      */
     @Nonnull
-    public EnumSet<RoleDebugFlags> readFlags(@Nonnull NPCEntity npc) {
+    public EnumSet<RoleDebugFlags> readFlags(@Nonnull NpcView npc) {
         EnumSet<RoleDebugFlags> active = npc.getRoleDebugFlags();
         if (active == null || active.isEmpty()) {
             return EnumSet.noneOf(RoleDebugFlags.class);
@@ -40,7 +40,7 @@ public final class NpcDebugRoleDebugFlagService {
      * Applies the exact debug flag set to the NPC.
      */
     public void applyFlags(@Nonnull Ref<EntityStore> npcRef,
-                           @Nonnull NPCEntity npc,
+                           @Nonnull NpcView npc,
                            @Nonnull Store<EntityStore> store,
                            @Nonnull EnumSet<RoleDebugFlags> flags) {
         EnumSet<RoleDebugFlags> safeFlags = EnumSet.noneOf(RoleDebugFlags.class);

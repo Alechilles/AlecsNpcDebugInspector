@@ -13,7 +13,6 @@
  */
 package com.alechilles.alecsnpcdebuginspector.metrics;
 
-import com.hypixel.hytale.server.core.HytaleServer;
 import com.hypixel.hytale.server.core.universe.Universe;
 
 import java.io.IOException;
@@ -28,6 +27,7 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.StringJoiner;
 import java.util.UUID;
+import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 
 public class HStats {
@@ -58,7 +58,12 @@ public class HStats {
 
         logMetrics();
         addModToServer();
-        HytaleServer.SCHEDULED_EXECUTOR.scheduleAtFixedRate(this::logMetrics, 5, 5, TimeUnit.MINUTES);
+        // Own daemon scheduler: Hytale 0.8 removed HytaleServer.SCHEDULED_EXECUTOR.
+        Executors.newSingleThreadScheduledExecutor(runnable -> {
+            Thread thread = new Thread(runnable, "NpcInspector-HStats");
+            thread.setDaemon(true);
+            return thread;
+        }).scheduleAtFixedRate(this::logMetrics, 5, 5, TimeUnit.MINUTES);
     }
 
     public HStats(String modUUID) {

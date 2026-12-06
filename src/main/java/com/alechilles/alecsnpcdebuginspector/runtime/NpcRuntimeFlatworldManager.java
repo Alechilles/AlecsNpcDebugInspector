@@ -141,7 +141,6 @@ public final class NpcRuntimeFlatworldManager {
         WorldConfig config = new WorldConfig();
         config.setDisplayName("NPC Runtime Test Flatworld (" + instanceId + ")");
         config.setWorldGenProvider(flatWorldGenProvider);
-        config.setDefaultSpawnProvider(flatWorldGenProvider.getGenerator());
         config.setTicking(true);
         config.setGameTimePaused(false);
         config.setCanUnloadChunks(false);

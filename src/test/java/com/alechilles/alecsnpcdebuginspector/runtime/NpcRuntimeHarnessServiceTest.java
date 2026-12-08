@@ -311,12 +311,20 @@ class NpcRuntimeHarnessServiceTest {
         service.start();
         try {
             long deadline = System.currentTimeMillis() + 3000;
-            while (!Files.exists(config.paths().results().resolve("auto.result.json")) && System.currentTimeMillis() < deadline) {
+            Map<String, Object> status = Map.of();
+            // The status file is written just after the result file, so wait for both.
+            while (System.currentTimeMillis() < deadline) {
+                if (Files.exists(config.paths().results().resolve("auto.result.json"))
+                        && Files.exists(config.paths().statusFile())) {
+                    status = NpcRuntimeJson.parseObject(Files.readString(config.paths().statusFile()));
+                    if (status.get("lastResult") != null) {
+                        break;
+                    }
+                }
                 Thread.sleep(25);
             }
 
             assertTrue(Files.exists(config.paths().results().resolve("auto.result.json")));
-            Map<String, Object> status = NpcRuntimeJson.parseObject(Files.readString(config.paths().statusFile()));
             assertEquals(true, status.get("harnessEnabled"));
             assertEquals(true, status.get("worldReady"));
             assertEquals("auto", ((Map<?, ?>) status.get("lastResult")).get("requestId"));

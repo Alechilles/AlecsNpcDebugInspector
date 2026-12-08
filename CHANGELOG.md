@@ -2,7 +2,7 @@
 
 All notable changes to this project are documented in this file.
 
-## Unreleased
+## 1.7.0 - Update 8 Support - 2026-12-08
 
 ### Changed
 - Added Hytale Update 8 (`0.8.0` pre-releases) support in the same jar as Update 7, and dropped Update 5 and Update 6 support. The server range is now `>=0.7.0 <0.9.0`, and the optional Tamework range is `>=3.0.0 <7.0.0`.

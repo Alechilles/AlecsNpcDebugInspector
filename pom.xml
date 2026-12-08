@@ -168,6 +168,7 @@
                 <version>3.4.2</version>
                 <configuration>
                     <archive>
+                        <addMavenDescriptor>false</addMavenDescriptor>
                         <manifestEntries>
                             <Plugin-Group>${project.groupId}</Plugin-Group>
                             <Plugin-Name>${project.artifactId}</Plugin-Name>
